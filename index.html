@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="description" content="Salty Horizon — a true 3D browser-based pirate adventure with sailing, naval combat, island exploration, buried treasure hunting, and multiplayer." />
+  <title>Salty Horizon — 3D Pirate Adventure</title>
+  <meta name="theme-color" content="#0e4964" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Salty Horizon" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230e4964' stroke='%23e4b152' stroke-width='4'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23f6c445'%3E%E2%9A%93%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./css/styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.min.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Floating 3D-projected combat numbers -->
+  <div id="floating-damage-layer" aria-hidden="true"></div>
+
+  <!-- Title / Launch Overlay floating directly over the living sunlit 3D world -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-crest">⚓</div>
+      <h1>SALTY HORIZON</h1>
+      <p class="title-sub">Set sail, hunt buried gold, upgrade your fleet, and conquer the sea in true 3D.</p>
+
+      <div class="title-inputs">
+        <label>
+          Captain Name
+          <input id="title-name" type="text" maxlength="16" placeholder="Saltbeard" autocomplete="off" />
+        </label>
+        <label class="clan-input">
+          Clan Tag
+          <input id="title-clan" type="text" maxlength="4" placeholder="KRKN" autocomplete="off" />
+        </label>
+      </div>
+
+      <button id="btn-start" class="brass-btn lg">SET SAIL</button>
+
+      <div class="title-footer">
+        <span id="title-mode-badge" class="mode-badge">Checking fleet server...</span>
+        <span class="title-keys">WASD Sail · Q/E or Click Fire · F Disembark/Dig · R Repair</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Minimal In-Game HUD -->
+  <div id="hud" class="hidden">
+    <!-- Top-Left: Radar Minimap & Feed -->
+    <div class="hud-top-left">
+      <div class="minimap-frame">
+        <canvas id="minimap-canvas" width="124" height="124"></canvas>
+      </div>
+      <div id="feed-wrap" class="feed-wrap"></div>
+    </div>
+
+    <!-- Top-Center: Wind Compass, Safe Port, Wanted Stars -->
+    <div class="hud-top-center">
+      <div class="wind-pill">
+        <span id="wind-arrow" class="wind-arrow">➤</span>
+        <span id="wind-label" class="wind-good">Full Wind</span>
+      </div>
+      <div id="port-badge" class="port-badge hidden">Safe Port</div>
+      <div id="bounty-stars" class="bounty-stars hidden" title="Wanted Level"></div>
+    </div>
+
+    <!-- Top-Right: Gold, XP, Status & Quick Buttons -->
+    <div class="hud-top-right">
+      <div class="economy-pill">
+        <span id="hud-gold" class="gold-val">160g</span>
+        <div class="xp-wrap">
+          <span id="hud-level">Lv.1</span>
+          <div class="xp-bar"><div id="hud-xp-fill"></div></div>
+        </div>
+        <span class="net-chip"><i id="hud-net-dot" class="net-dot"></i><span id="hud-net-text">Solo</span></span>
+      </div>
+
+      <div class="quick-bar">
+        <button class="icon-btn" data-open-modal="shop" title="Shop & Merchant">🛒</button>
+        <button class="icon-btn" data-open-modal="shipyard" title="Shipyard & Cosmetics">⛵</button>
+        <button class="icon-btn" data-open-modal="clan" title="Crew & Clans">🏴‍☠️</button>
+        <button class="icon-btn" data-open-modal="leaderboard" title="Leaderboard">🏆</button>
+        <button class="icon-btn" data-open-modal="profile" title="Profile & Settings">⚙️</button>
+        <button class="icon-btn" id="btn-mute" title="Mute Audio">🔊</button>
+      </div>
+    </div>
+
+    <!-- Smart Context Action Pill (Disembark / Dig / Board / Sell / NPC) -->
+    <button id="context-prompt" class="context-prompt hidden">
+      <span id="context-key" class="keycap">F</span>
+      <span id="context-text">Disembark</span>
+    </button>
+
+    <!-- Bottom-Center: Compact Status & Ammo -->
+    <div id="desktop-controls-bar" class="hud-bottom-center">
+      <div class="hull-row">
+        <span id="hud-mode-badge" class="mode-tag">HELM</span>
+        <div class="hp-bar">
+          <div id="hud-hp-fill" class="bar-fill hp-ok"></div>
+          <span id="hud-hp-text">165 / 165</span>
+        </div>
+        <span id="hud-speed" class="mini-stat">0 kts</span>
+        <span id="hud-anchor-state" class="mini-stat">⚓ Anchored</span>
+        <span id="hud-cargo" class="mini-stat cargo-stat">📦 0/6</span>
+      </div>
+      <div class="ammo-row">
+        <button class="ammo-btn active" data-ammo="round"><span class="keycap">1</span> Round <em class="ammo-cnt">∞</em></button>
+        <button class="ammo-btn" data-ammo="chain"><span class="keycap">2</span> Chain <em class="ammo-cnt">10</em></button>
+        <button class="ammo-btn" data-ammo="fire"><span class="keycap">3</span> Fire <em class="ammo-cnt">6</em></button>
+        <span class="ctrl-hint">Q/E Fire · R Repair · Shift Anchor · F Leave/Interact</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auto-Detected Mobile / Touch Controls -->
+  <div id="touch-controls" class="hidden">
+    <div id="joy-zone" class="joy-zone">
+      <div id="joy-base" class="joy-base">
+        <div id="joy-knob" class="joy-knob"></div>
+      </div>
+    </div>
+
+    <div class="touch-right">
+      <div class="touch-row">
+        <button id="t-ammo" class="t-btn sm">Round<br />∞</button>
+        <button id="t-repair" class="t-btn sm">🔧<br />Fix</button>
+        <button id="t-anchor" class="t-btn sm ship-only">⚓<br />Drop</button>
+        <button id="t-mode" class="t-btn sm accent">Leave</button>
+      </div>
+      <div class="touch-row main-actions">
+        <button id="t-fire-l" class="t-btn fire ship-only">◀<br />Port</button>
+        <button id="t-fire-r" class="t-btn fire ship-only">Stbd<br />▶</button>
+        <button id="t-interact" class="t-btn act foot-only">Dig /<br />Use</button>
+        <button id="t-jump" class="t-btn jump foot-only">Jump</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notifications -->
+  <div id="toast-wrap" class="toast-wrap" aria-live="polite"></div>
+
+  <!-- Modal Drawer (Shop / Shipyard / Clan / Leaderboard / Profile) -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 id="modal-title">Outpost</h3>
+        <button id="modal-close" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
