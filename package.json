@@ -1,0 +1,19 @@
+{
+  "name": "salty-horizon-3d",
+  "version": "1.0.0",
+  "description": "True 3D browser-based pirate adventure game with naval combat, island exploration, treasure hunting, and real-time multiplayer.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check public/js/config.js && node --check public/js/worldData.js && node --check public/js/audio.js && node --check public/js/textures.js && node --check public/js/models.js && node --check public/js/ocean.js && node --check public/js/state.js && node --check public/js/net.js && node --check public/js/ui.js && node --check public/js/main.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "socket.io": "^4.8.1",
+    "three": "^0.172.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
