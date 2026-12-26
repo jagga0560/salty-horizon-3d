@@ -12,7 +12,10 @@ export class NetClient {
 
   async connect(joinPayload) {
     // Only try connecting over HTTP/HTTPS (never crash on file:// or static hosting)
-    if (location.protocol !== 'http:' && location.protocol !== 'https:') {
+    if (
+      (location.protocol !== 'http:' && location.protocol !== 'https:') ||
+      /\.(github\.io|netlify\.app|pages\.dev)$/i.test(location.hostname)
+    ) {
       this.mode = 'single';
       this.callbacks.onStatus?.('single');
       return false;
